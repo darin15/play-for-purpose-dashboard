@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Play for Purpose - Revenue Pipeline Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; color: #333; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { text-align: center; color: white; margin-bottom: 30px; }
+        header h1 { font-size: 2.5rem; margin-bottom: 10px; }
+        .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .metric-card { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); text-align: center; }
+        .metric-card.pfp { background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); border: 2px solid #4caf50; }
+        .metric-card.commission { background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%); border: 2px solid #ff9800; }
+        .metric-value { font-size: 2rem; font-weight: bold; color: #667eea; margin: 10px 0; }
+        .metric-card.pfp .metric-value { color: #2e7d32; }
+        .metric-card.commission .metric-value { color: #f57c00; }
+        .main-content { display: grid; grid-template-columns: 1fr 2fr; gap: 30px; }
+        .panel { background: white; border-radius: 15px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        .panel h2 { margin-bottom: 20px; color: #333; border-bottom: 3px solid #667eea; padding-bottom: 10px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; color: #555; font-size: 0.9rem; }
+        label .optional { font-weight: normal; color: #999; font-size: 0.85rem; }
+        input, select, textarea { width: 100%; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 1rem; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: #667eea; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        button { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 12px 30px; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; width: 100%; margin-top: 10px; }
+        button:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4); }
+        .pfp-revenue-box { background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); border: 2px solid #4caf50; border-radius: 12px; padding: 20px; margin: 20px 0; }
+        .pfp-revenue-box h3 { color: #2e7d32; margin-bottom: 15px; font-size: 1.1rem; }
+        .commission-box { background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%); border: 2px solid #ff9800; border-radius: 12px; padding: 20px; margin: 20px 0; }
+        .commission-box h3 { color: #f57c00; margin-bottom: 15px; font-size: 1.1rem; }
+        .club-info-box { background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%); border: 2px solid #667eea; border-radius: 12px; padding: 20px; margin: 20px 0; }
+        .club-info-box h3 { color: #667eea; margin-bottom: 15px; font-size: 1.1rem; }
+        .calc-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding: 8px 0; border-bottom: 1px dashed #ccc; }
+        .calc-row:last-child { border-bottom: none; font-weight: bold; font-size: 1.1rem; }
+        .pfp-revenue-box .calc-row:last-child { color: #2e7d32; }
+        .commission-box .calc-row:last-child { color: #f57c00; }
+        .revenue-breakdown { background: #fff; padding: 15px; border-radius: 8px; margin-top: 15px; font-size: 0.9rem; }
+        .revenue-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #eee; }
+        .revenue-row.total { font-weight: bold; border-top: 2px solid; border-bottom: none; margin-top: 5px; padding-top: 10px; }
+        .pfp-revenue-box .revenue-row.total { color: #2e7d32; border-color: #4caf50; }
+        .commission-box .revenue-row.total { color: #f57c00; border-color: #ff9800; }
+        .fee-row { color: #666; font-size: 0.85rem; }
+        .total-pfp-box { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 10px; text-align: center; margin-top: 20px; }
+        .total-pfp-box h3 { font-size: 0.9rem; opacity: 0.9; margin-bottom: 5px; }
+        .total-pfp-box .amount { font-size: 2.2rem; font-weight: bold; }
+        .club-list { max-height: 600px; overflow-y: auto; }
+        .club-card { background: #f8f9fa; border-left: 4px solid #667eea; padding: 15px; margin-bottom: 15px; border-radius: 8px; }
+        .club-card.pfp-hot { border-left-color: #4caf50; background: #f1f8e9; }
+        .club-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .stage-badge { padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+        .stage-prospect { background: #e3f2fd; color: #1976d2; }
+        .stage-outreach { background: #fff3e0; color: #f57c00; }
+        .stage-meeting { background: #f3e5f5; color: #7b1fa2; }
+        .stage-proposal { background: #e8f5e9; color: #388e3c; }
+        .stage-negotiation { background: #fff8e1; color: #fbc02d; }
+        .stage-verbal { background: #e0f2f1; color: #00796b; }
+        .stage-signed { background: #c8e6c9; color: #2e7d32; }
+        .stage-onboarded { background: #b2dfdb; color: #00695c; }
+        .club-details { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; font-size: 0.85rem; color: #666; margin-top: 10px; }
+        .pfp-earnings { background: #e8f5e9; padding: 10px; border-radius: 6px; margin-top: 10px; border-left: 3px solid #4caf50; }
+        .pfp-earnings strong { color: #2e7d32; }
+        .club-actions { display: flex; gap: 10px; margin-top: 12px; }
+        .btn-small { padding: 6px 15px; font-size: 0.8rem; margin: 0; flex: 1; }
+        .btn-edit { background: #667eea; }
+        .btn-delete { background: #e74c3c; }
+        .pipeline-visual { display: flex; justify-content: space-between; margin-bottom: 30px; overflow-x: auto; }
+        .pipeline-stage { flex: 1; min-width: 120px; text-align: center; padding: 15px 10px; background: white; border-radius: 10px; margin: 0 5px; cursor: pointer; }
+        .stage-count { font-size: 1.5rem; font-weight: bold; color: #667eea; }
+        .filter-bar { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+        .filter-btn { padding: 8px 16px; background: #e0e0e0; border: none; border-radius: 20px; cursor: pointer; }
+        .filter-btn.active { background: #667eea; color: white; }
+        .search-box { flex: 1; min-width: 200px; }
+        .search-box input { width: 100%; padding: 10px; border-radius: 20px; }
+        .action-bar { display: flex; gap: 10px; margin-bottom: 20px; }
+        .btn-success { background: #27ae60; flex: 1; }
+        .btn-secondary { background: #95a5a6; flex: 1; }
+        .empty-state { text-align: center; padding: 40px; color: #999; }
+        .toast { position: fixed; bottom: 20px; right: 20px; background: #333; color: white; padding: 15px 25px; border-radius: 8px; transform: translateY(100px); opacity: 0; transition: all 0.3s; z-index: 1000; }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        @media (max-width: 968px) { .main-content { grid-template-columns: 1fr; } .form-row { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏆 Play for Purpose Pipeline</h1>
+            <p>Revenue tracking for PFP commissions and retainers</p>
+        </header>
+        <div class="metrics-grid">
+            <div class="metric-card pfp"><div class="metric-label">Total PFP Revenue</div><div class="metric-value" id="totalPFPRevenue">€0</div></div>
+            <div class="metric-card commission"><div class="metric-label">Commission Revenue</div><div class="metric-value" id="totalCommissionRevenue">€0</div></div>
+            <div class="metric-card"><div class="metric-label">Retainer Revenue</div><div class="metric-value" id="totalRetainerRevenue">€0</div></div>
+            <div class="metric-card"><div class="metric-label">Weighted Forecast</div><div class="metric-value" id="weightedForecast">€0</div></div>
+            <div class="metric-card"><div class="metric-label">Active Clubs</div><div class="metric-value" id="activeClubs">0</div></div>
+            <div class="metric-card"><div class="metric-label">Stalled Deals</div><div class="metric-value" id="stalledDeals" style="color: #e74c3c;">0</div></div>
+        </div>
+        <div class="pipeline-visual" id="pipelineVisual"></div>
+        <div class="main-content">
+            <div class="panel">
+                <h2>➕ Add/Edit Club</h2>
+                <form id="clubForm">
+                    <input type="hidden" id="clubId">
+                    <div class="form-group"><label>Club Name *</label><input type="text" id="clubName" required placeholder="e.g., Amsterdam United FC"></div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Contact Name</label><input type="text" id="contactName" placeholder="e.g., John van Berg"></div>
+                        <div class="form-group"><label>Sport *</label><select id="sport" required><option value="">Select Sport</option><option value="Rugby">Rugby</option><option value="Cricket">Cricket</option><option value="Hockey">Hockey</option><option value="Soccer">Soccer</option><option value="Gaelic">Gaelic</option><option value="Hurling">Hurling</option></select></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Email <span class="optional">(optional)</span></label><input type="email" id="email" placeholder="john@club.nl"></div>
+                        <div class="form-group"><label>Mobile <span class="optional">(optional)</span></label><input type="text" id="contactDetails" placeholder="+31 6 12345678"></div>
+                    </div>
+                    
+                    <div class="commission-box">
+                        <h3>💰 PFP Commission Revenue (from sponsorships)</h3>
+                        <div class="form-row">
+                            <div class="form-group"><label>Number of Players *</label><input type="number" id="playerCount" min="1" required onchange="calculateRevenue()"></div>
+                            <div class="form-group"><label>Number of Sponsors *</label><input type="number" id="sponsorCount" min="1" value="2" required onchange="calculateRevenue()"></div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group"><label>Avg Sponsorship per Game (€) *</label><input type="number" id="sponsorshipPerGame" min="1" value="5" required onchange="calculateRevenue()"></div>
+                            <div class="form-group"><label>Games per Season *</label><input type="number" id="gamesPerSeason" min="1" value="15" required onchange="calculateRevenue()"></div>
+                        </div>
+                        <div class="form-group"><label>PFP Commission Rate (%) *</label><input type="number" id="commissionRate" min="0" max="100" value="6.9" step="0.1" required onchange="calculateRevenue()"></div>
+                        
+                        <div class="revenue-breakdown">
+                            <div class="revenue-row"><span>Gross Sponsorship Revenue:</span><span id="grossSponsorship">€0</span></div>
+                            <div class="revenue-row fee-row"><span>Less: Stripe Fees (1.5%):</span><span id="stripeFeesDisplay">-€0</span></div>
+                            <div class="revenue-row"><span>Net Sponsorship (after Stripe):</span><span id="netSponsorship">€0</span></div>
+                            <div class="revenue-row total"><span>PFP COMMISSION EARNED:</span><span id="pfpCommissionEarned">€0</span></div>
+                        </div>
+                    </div>
+
+                    <div class="pfp-revenue-box">
+                        <h3>💚 PFP Retainer Revenue (monthly subscription)</h3>
+                        <div class="form-group"><label>Monthly Retainer (€) *</label><input type="number" id="monthlyRetainer" min="1" value="79" required onchange="calculateRevenue()"></div>
+                        <div class="revenue-breakdown">
+                            <div class="revenue-row"><span>Monthly Retainer:</span><span id="monthlyDisplay">€79</span></div>
+                            <div class="revenue-row"><span>Annual Retainer Revenue:</span><span id="annualRetainer">€948</span></div>
+                            <div class="revenue-row total"><span>TOTAL PFP RETAINER:</span><span id="totalRetainerDisplay">€948</span></div>
+                        </div>
+                    </div>
+
+                    <div class="club-info-box">
+                        <h3>📊 Club receives (for reference)</h3>
+                        <div class="revenue-breakdown">
+                            <div class="revenue-row"><span>Net to Club (after fees):</span><span id="clubNetAmount">€0</span></div>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group"><label>Total PFP Annual Revenue (€) *</label><input type="number" id="pfpAnnualRevenue" min="0" step="100" required readonly style="background: #f0f0f0; font-weight: bold; color: #2e7d32;"></div>
+                        <div class="form-group"><label>Pipeline Stage *</label><select id="pipelineStage" required><option value="Prospect">Prospect</option><option value="Initial Outreach">Initial Outreach</option><option value="Meeting Scheduled">Meeting Scheduled</option><option value="Proposal Sent">Proposal Sent</option><option value="Negotiation">Negotiation</option><option value="Verbal Commitment">Verbal Commitment</option><option value="Contract Signed">Contract Signed</option><option value="Onboarded">Onboarded</option></select></div>
+                    </div>
+                    <div class="form-group"><label>Last Contact Date</label><input type="date" id="lastContactDate"></div>
+                    <div class="form-group"><label>Notes</label><textarea id="notes" rows="3" placeholder="Key details about the club..."></textarea></div>
+                    
+                    <div class="total-pfp-box">
+                        <h3>Total Annual PFP Revenue</h3>
+                        <div class="amount" id="totalPFPDisplay">€0</div>
+                    </div>
+                    
+                    <button type="submit">💾 Save Club</button>
+                    <button type="button" onclick="resetForm()" style="background: #95a5a6;">Clear Form</button>
+                </form>
+            </div>
+            <div class="panel">
+                <h2>📋 PFP Revenue Pipeline</h2>
+                <div class="action-bar"><button class="btn-success" onclick="exportToCSV()">📥 Export CSV</button><button class="btn-secondary" onclick="importFromCSV()">📤 Import CSV</button></div>
+                <div class="filter-bar"><button class="filter-btn active" onclick="filterClubs('all')">All</button><button class="filter-btn" onclick="filterClubs('hot')">🔥 Hot</button><button class="filter-btn" onclick="filterClubs('stalled')">⚠️ Stalled</button><button class="filter-btn" onclick="filterClubs('Prospect')">Prospect</button><button class="filter-btn" onclick="filterClubs('Proposal Sent')">Proposal</button><button class="filter-btn" onclick="filterClubs('Verbal Commitment')">Verbal</button><div class="search-box"><input type="text" id="searchInput" placeholder="🔍 Search clubs..." onkeyup="searchClubs()"></div></div>
+                <div class="club-list" id="clubList"><div class="empty-state"><p>No clubs added yet. Add your first club!</p></div></div>
+            </div>
+        </div>
+    </div>
+    <div class="toast" id="toast">Club saved!</div>
+    <input type="file" id="csvImport" accept=".csv" style="display: none;" onchange="handleCSVImport(event)">
+    <script>
+        let clubs = JSON.parse(localStorage.getItem('pfp_clubs')) || [];
+        let currentFilter = 'all';
+        let searchTerm = '';
+        let stageProbabilities = JSON.parse(localStorage.getItem('pfp_probabilities')) || { 'Prospect': 0.10, 'Initial Outreach': 0.20, 'Meeting Scheduled': 0.40, 'Proposal Sent': 0.60, 'Negotiation': 0.75, 'Verbal Commitment': 0.90, 'Contract Signed': 1.0, 'Onboarded': 1.0 };
+        const stageClasses = { 'Prospect': 'stage-prospect', 'Initial Outreach': 'stage-outreach', 'Meeting Scheduled': 'stage-meeting', 'Proposal Sent': 'stage-proposal', 'Negotiation': 'stage-negotiation', 'Verbal Commitment': 'stage-verbal', 'Contract Signed': 'stage-signed', 'Onboarded': 'stage-onboarded' };
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            renderClubs(); updateMetrics(); updatePipelineVisual();
+            document.getElementById('lastContactDate').value = new Date().toISOString().split('T')[0];
+            calculateRevenue();
+        });
+
+        function calculateRevenue() {
+            const players = parseInt(document.getElementById('playerCount').value) || 0;
+            const sponsors = parseInt(document.getElementById('sponsorCount').value) || 2;
+            const perGame = parseFloat(document.getElementById('sponsorshipPerGame').value) || 5;
+            const games = parseInt(document.getElementById('gamesPerSeason').value) || 15;
+            const commissionRate = parseFloat(document.getElementById('commissionRate').value) || 6.9;
+            const monthlyRetainer = parseFloat(document.getElementById('monthlyRetainer').value) || 79;
+            
+            const grossSponsorship = players * sponsors * perGame * games;
+            const stripeFees = grossSponsorship * 0.015;
+            const netSponsorship = grossSponsorship - stripeFees;
+            const pfpCommission = netSponsorship * (commissionRate / 100);
+            const clubNet = netSponsorship - pfpCommission;
+            const annualRetainer = monthlyRetainer * 12;
+            const totalPFP = pfpCommission + annualRetainer;
+            
+            document.getElementById('grossSponsorship').textContent = '€' + grossSponsorship.toLocaleString();
+            document.getElementById('stripeFeesDisplay').textContent = '-€' + stripeFees.toLocaleString();
+            document.getElementById('netSponsorship').textContent = '€' + netSponsorship.toLocaleString();
+            document.getElementById('pfpCommissionEarned').textContent = '€' + pfpCommission.toLocaleString();
+            document.getElementById('monthlyDisplay').textContent = '€' + monthlyRetainer.toLocaleString();
+            document.getElementById('annualRetainer').textContent = '€' + annualRetainer.toLocaleString();
+            document.getElementById('totalRetainerDisplay').textContent = '€' + annualRetainer.toLocaleString();
+            document.getElementById('clubNetAmount').textContent = '€' + clubNet.toLocaleString();
+            document.getElementById('pfpAnnualRevenue').value = totalPFP;
+            document.getElementById('totalPFPDisplay').textContent = '€' + totalPFP.toLocaleString();
+        }
+
+        function resetForm() {
+            document.getElementById('clubForm').reset();
+            document.getElementById('clubId').value = '';
+            document.getElementById('sponsorCount').value = 2;
+            document.getElementById('sponsorshipPerGame').value = 5;
+            document.getElementById('gamesPerSeason').value = 15;
+            document.getElementById('commissionRate').value = 6.9;
+            document.getElementById('monthlyRetainer').value = 79;
+            calculateRevenue();
+            document.getElementById('lastContactDate').value = new Date().toISOString().split('T')[0];
+        }
+
+        document.getElementById('clubForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const clubId = document.getElementById('clubId').value;
+            const players = parseInt(document.getElementById('playerCount').value) || 0;
+            const sponsors = parseInt(document.getElementById('sponsorCount').value) || 2;
+            const perGame = parseFloat(document.getElementById('sponsorshipPerGame').value) || 5;
+            const games = parseInt(document.getElementById('gamesPerSeason').value) || 15;
+            const commissionRate = parseFloat(document.getElementById('commissionRate').value) || 6.9;
+            const monthlyRetainer = parseFloat(document.getElementById('monthlyRetainer').value) || 79;
+            
+            const grossSponsorship = players * sponsors * perGame * games;
+            const stripeFees = grossSponsorship * 0.015;
+            const netSponsorship = grossSponsorship - stripeFees;
+            const pfpCommission = netSponsorship * (commissionRate / 100);
+            const clubNet = netSponsorship - pfpCommission;
+            const annualRetainer = monthlyRetainer * 12;
+            const totalPFP = pfpCommission + annualRetainer;
+            
+            const clubData = {
+                id: clubId || Date.now().toString(),
+                name: document.getElementById('clubName').value,
+                contactName: document.getElementById('contactName').value,
+                email: document.getElementById('email').value,
+                contactDetails: document.getElementById('contactDetails').value,
+                sport: document.getElementById('sport').value,
+                playerCount: players,
+                sponsorCount: sponsors,
+                sponsorshipPerGame: perGame,
+                gamesPerSeason: games,
+                commissionRate: commissionRate,
+                grossSponsorship: grossSponsorship,
+                stripeFees: stripeFees,
+                netSponsorship: netSponsorship,
+                pfpCommission: pfpCommission,
+                clubNetAmount: clubNet,
+                monthlyRetainer: monthlyRetainer,
+                annualRetainer: annualRetainer,
+                pfpAnnualRevenue: totalPFP,
+                stage: document.getElementById('pipelineStage').value,
+                lastContactDate: document.getElementById('lastContactDate').value,
+                notes: document.getElementById('notes').value,
+                createdAt: clubId ? clubs.find(c => c.id === clubId)?.createdAt : new Date().toISOString()
+            };
+            if (clubId) { clubs[clubs.findIndex(c => c.id === clubId)] = clubData; showToast('Club updated!'); }
+            else { clubs.push(clubData); showToast('Club added!'); }
+            localStorage.setItem('pfp_clubs', JSON.stringify(clubs));
+            resetForm(); renderClubs(); updateMetrics(); updatePipelineVisual();
+        });
+
+        function editClub(id) {
+            const club = clubs.find(c => c.id === id);
+            if (!club) return;
+            document.getElementById('clubId').value = club.id;
+            document.getElementById('clubName').value = club.name;
+            document.getElementById('contactName').value = club.contactName || '';
+            document.getElementById('email').value = club.email || '';
+            document.getElementById('contactDetails').value = club.contactDetails || '';
+            document.getElementById('sport').value = club.sport || '';
+            document.getElementById('playerCount').value = club.playerCount || '';
+            document.getElementById('sponsorCount').value = club.sponsorCount || 2;
+            document.getElementById('sponsorshipPerGame').value = club.sponsorshipPerGame || 5;
+            document.getElementById('gamesPerSeason').value = club.gamesPerSeason || 15;
+            document.getElementById('commissionRate').value = club.commissionRate || 6.9;
+            document.getElementById('monthlyRetainer').value = club.monthlyRetainer || 79;
+            document.getElementById('pfpAnnualRevenue').value = club.pfpAnnualRevenue || 0;
+            document.getElementById('pipelineStage').value = club.stage;
+            document.getElementById('lastContactDate').value = club.lastContactDate || '';
+            document.getElementById('notes').value = club.notes || '';
+            calculateRevenue();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function deleteClub(id) {
+            if (confirm('Delete this club?')) {
+                clubs = clubs.filter(c => c.id !== id);
+                localStorage.setItem('pfp_clubs', JSON.stringify(clubs));
+                renderClubs(); updateMetrics(); updatePipelineVisual(); showToast('Club deleted');
+            }
+        }
+
+        function isStalled(club) {
+            if (!club.lastContactDate) return false;
+            return ((new Date() - new Date(club.lastContactDate)) / (1000 * 60 * 60 * 24)) > 14 && !['Contract Signed', 'Onboarded'].includes(club.stage);
+        }
+
+        function isHot(club) { return ['Verbal Commitment', 'Negotiation', 'Proposal Sent'].includes(club.stage); }
+
+        function searchClubs() {
+            searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            renderClubs();
+        }
+
+        function matchesSearch(club) {
+            if (!searchTerm) return true;
+            return [club.name, club.contactName, club.email, club.sport, club.contactDetails, club.notes, club.stage].filter(Boolean).join(' ').toLowerCase().includes(searchTerm);
+        }
+
+        function renderClubs() {
+            const list = document.getElementById('clubList');
+            let filtered = clubs.filter(matchesSearch);
+            if (currentFilter === 'stalled') filtered = filtered.filter(isStalled);
+            else if (currentFilter === 'hot') filtered = filtered.filter(isHot);
+            else if (currentFilter !== 'all') filtered = filtered.filter(c => c.stage === currentFilter);
+            
+            if (filtered.length === 0) { list.innerHTML = '<div class="empty-state"><p>No clubs match</p></div>'; return; }
+            
+            list.innerHTML = filtered.map(club => {
+                const isPfpHot = ['Contract Signed', 'Onboarded'].includes(club.stage);
+                return '<div class="club-card ' + (isStalled(club) ? 'stalled' : (isPfpHot ? 'pfp-hot' : '')) + '">' +
+                    '<div class="club-header"><div class="club-name">' + club.name + '</div><span class="stage-badge ' + stageClasses[club.stage] + '">' + club.stage + '</span></div>' +
+                    '<div class="club-details">' +
+                    '<div>👤 ' + (club.contactName || 'N/A') + '</div>' +
+                    '<div>📧 ' + (club.email || 'N/A') + '</div>' +
+                    '<div>📱 ' + (club.contactDetails || 'N/A') + '</div>' +
+                    '<div>⚽ ' + (club.sport || 'N/A') + '</div>' +
+                    '<div>👥 ' + (club.playerCount || 0) + ' players</div>' +
+                    '</div>' +
+                    '<div class="pfp-earnings">' +
+                    '<strong>💚 PFP Annual Revenue: €' + (club.pfpAnnualRevenue || 0).toLocaleString() + '</strong><br>' +
+                    '<small>Commission: €' + (club.pfpCommission || 0).toLocaleString() + ' | Retainer: €' + (club.annualRetainer || 0).toLocaleString() + '</small><br>' +
+                    '<small style="color:#666;">(Club receives: €' + (club.clubNetAmount || 0).toLocaleString() + ')</small>' +
+                    '</div>' +
+                    (club.notes ? '<div style="margin-top:8px;font-size:0.85rem;color:#666;font-style:italic;">"' + club.notes + '"</div>' : '') +
+                    '<div class="club-actions"><button class="btn-small btn-edit" onclick="editClub(\'' + club.id + '\')">Edit</button><button class="btn-small btn-delete" onclick="deleteClub(\'' + club.id + '\')">Delete</button></div>' +
+                    '</div>';
+            }).join('');
+        }
+
+        function filterClubs(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            renderClubs();
+        }
+
+        function updateMetrics() {
+            const totalPFP = clubs.reduce((s, c) => s + (c.pfpAnnualRevenue || 0), 0);
+            const totalCommission = clubs.reduce((s, c) => s + (c.pfpCommission || 0), 0);
+            const totalRetainer = clubs.reduce((s, c) => s + (c.annualRetainer || 0), 0);
+            const weighted = clubs.reduce((s, c) => s + ((c.pfpAnnualRevenue || 0) * (stageProbabilities[c.stage] || 0)), 0);
+            
+            document.getElementById('totalPFPRevenue').textContent = '€' + totalPFP.toLocaleString();
+            document.getElementById('totalCommissionRevenue').textContent = '€' + totalCommission.toLocaleString();
+            document.getElementById('totalRetainerRevenue').textContent = '€' + totalRetainer.toLocaleString();
+            document.getElementById('weightedForecast').textContent = '€' + Math.round(weighted).toLocaleString();
+            document.getElementById('activeClubs').textContent = clubs.filter(c => c.stage !== 'Onboarded').length;
+            document.getElementById('avgDealSize').textContent = '€' + (clubs.length ? Math.round(totalPFP / clubs.length) : 0).toLocaleString();
+            document.getElementById('stalledDeals').textContent = clubs.filter(isStalled).length;
+        }
+
+        function updatePipelineVisual() {
+            const stages = ['Prospect', 'Initial Outreach', 'Meeting Scheduled', 'Proposal Sent', 'Negotiation', 'Verbal Commitment', 'Contract Signed', 'Onboarded'];
+            document.getElementById('pipelineVisual').innerHTML = stages.map(stage => {
+                const count = clubs.filter(c => c.stage === stage).length;
+                const value = clubs.filter(c => c.stage === stage).reduce((s, c) => s + (c.pfpAnnualRevenue || 0), 0);
+                return '<div class="pipeline-stage" onclick="filterByStage(\'' + stage + '\')"><div class="stage-count">' + count + '</div><div style="font-size:0.8rem;color:#666;">' + stage + '</div><div style="font-size:0.9rem;color:#888;">€' + (value/1000).toFixed(1) + 'k</div></div>';
+            }).join('');
+        }
+
+        function filterByStage(stage) {
+            currentFilter = stage;
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            renderClubs();
+        }
+
+        function exportToCSV() {
+            if (!clubs.length) { showToast('No data'); return; }
+            const headers = ['Club Name', 'Contact Name', 'Email', 'Mobile', 'Sport', 'Players', 'Sponsors', 'Sponsorship/Game', 'Games/Season', 'Commission Rate', 'Gross Sponsorship', 'Stripe Fees', 'Net Sponsorship', 'PFP Commission', 'Club Net', 'Monthly Retainer', 'Annual Retainer', 'Total PFP Revenue', 'Stage', 'Last Contact', 'Notes'];
+            const rows = clubs.map(c => {
+                return ['"' + c.name + '"', '"' + (c.contactName || '') + '"', '"' + (c.email || '') + '"', '"' + (c.contactDetails || '') + '"', c.sport, c.playerCount, c.sponsorCount, c.sponsorshipPerGame, c.gamesPerSeason, c.commissionRate, c.grossSponsorship, c.stripeFees, c.netSponsorship, c.pfpCommission, c.clubNetAmount, c.monthlyRetainer, c.annualRetainer, c.pfpAnnualRevenue, c.stage, c.lastContactDate || '', '"' + ((c.notes || '').replace(/"/g, '""')) + '"'].join(',');
+            });
+            const csv = [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'pfp-pipeline-' + new Date().toISOString().split('T')[0] + '.csv';
+            link.click();
+            showToast('CSV exported!');
+        }
+
+        function importFromCSV() { document.getElementById('csvImport').click(); }
+
+        function handleCSVImport(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const lines = e.target.result.split('\n').filter(l => l.trim());
+                    const imported = lines.slice(1).map((line, i) => {
+                        const fields = line.split(',').map(f => f.replace(/^"|"$/g, '').replace(/""/g, '"').trim());
+                        const players = parseInt(fields[5]) || 0;
+                        const sponsors = parseInt(fields[6]) || 2;
+                        const perGame = parseFloat(fields[7]) || 5;
+                        const games = parseInt(fields[8]) || 15;
+                        const commissionRate = parseFloat(fields[9]) || 6.9;
+                        const grossSponsorship = players * sponsors * perGame * games;
+                        const stripeFees = grossSponsorship * 0.015;
+                        const netSponsorship = grossSponsorship - stripeFees;
+                        const pfpCommission = netSponsorship * (commissionRate / 100);
+                        const clubNet = netSponsorship - pfpCommission;
+                        const monthlyRetainer = parseFloat(fields[15]) || 79;
+                        const annualRetainer = monthlyRetainer * 12;
+                        return { 
+                            id: Date.now() + i, 
+                            name: fields[0], 
+                            contactName: fields[1], 
+                            email: fields[2],
+                            contactDetails: fields[3], 
+                            sport: fields[4],
+                            playerCount: players,
+                            sponsorCount: sponsors,
+                            sponsorshipPerGame: perGame,
+                            gamesPerSeason: games,
+                            commissionRate: commissionRate,
+                            grossSponsorship: grossSponsorship,
+                            stripeFees: stripeFees,
+                            netSponsorship: netSponsorship,
+                            pfpCommission: pfpCommission,
+                            clubNetAmount: clubNet,
+                            monthlyRetainer: monthlyRetainer,
+                            annualRetainer: annualRetainer,
+                            pfpAnnualRevenue: pfpCommission + annualRetainer,
+                            stage: fields[18] || 'Prospect', 
+                            lastContactDate: fields[19] || new Date().toISOString().split('T')[0], 
+                            notes: fields[20], 
+                            createdAt: new Date().toISOString() 
+                        };
+                    }).filter(c => c.name);
+                    if (imported.length) {
+                        if (confirm('Import ' + imported.length + ' clubs?\nOK = Replace all, Cancel = Add to existing')) clubs = imported;
+                        else clubs = [...clubs, ...imported];
+                        localStorage.setItem('pfp_clubs', JSON.stringify(clubs));
+                        renderClubs(); updateMetrics(); updatePipelineVisual(); showToast('Imported ' + imported.length + ' clubs!');
+                    }
+                } catch(err) { alert('Error: ' + err.message); }
+                e.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+    </script>
+</body>
+</html>
